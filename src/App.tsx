@@ -36,7 +36,8 @@ type ViewMode = 'animate' | 'excalidraw';
 type Theme = 'light' | 'dark';
 
 const App = () => {
-  const [mode, setMode] = useState<ViewMode>('animate');
+  // default to edit/excalidraw so Shift+E is available there
+  const [mode, setMode] = useState<ViewMode>('excalidraw');
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem('theme') as Theme | null) ?? 'light',
   );
@@ -46,6 +47,42 @@ const App = () => {
     document.documentElement.classList.add(theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  // Keyboard shortcuts:
+  // - Shift+E: go to animate (only when in edit/excalidraw mode)
+  // - Escape: go to edit (only when in animate mode)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const active = document.activeElement as HTMLElement | null;
+
+      // don't trigger while typing in inputs/textareas or contenteditable
+      if (
+        active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+
+      // When in edit (excalidraw) mode: Shift+E -> go to animate
+      if (mode === 'excalidraw' && e.key.toLowerCase() === 'e' && e.shiftKey) {
+        setMode('animate');
+        e.preventDefault();
+        return;
+      }
+
+      // When in animate mode: Escape -> go to edit (excalidraw)
+      if (mode === 'animate' && e.key === 'Escape') {
+        setMode('excalidraw');
+        e.preventDefault();
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode]);
 
   const toggleMode = () => {
     setMode((prev) => (prev === 'animate' ? 'excalidraw' : 'animate'));
@@ -71,23 +108,45 @@ const App = () => {
           className="app-button app-button-compact"
           onClick={toggleMode}
           title={
-            mode === 'animate'
-              ? 'Switch to edit mode'
-              : 'Switch to animate mode'
+            mode === 'animate' ? 'Switch to edit mode' : 'Switch to animate mode'
           }
         >
           {mode === 'animate' ? 'Edit' : 'Animate'}
         </button>
+
+        {/* Contextual shortcut buttons:
+            - When in edit/excalidraw mode show a button to jump to Animate (Shift+E)
+            - When in animate mode show a button to jump to Edit (Esc)
+        */}
+        {mode === 'excalidraw' ? (
+          <button
+            className="app-button app-button-compact"
+            onClick={() => setMode('animate')}
+            title="Go to animate (Shift+E)"
+            aria-label="Go to animate (Shift+E)"
+          >
+            Shift+E
+          </button>
+        ) : (
+          <button
+            className="app-button app-button-compact"
+            onClick={() => setMode('excalidraw')}
+            title="Exit to edit (Esc)"
+            aria-label="Exit to edit (Esc)"
+          >
+            Esc
+          </button>
+        )}
+
         <button
           className="app-button app-button-compact"
           onClick={toggleTheme}
-          title={
-            theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'
-          }
+          title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
         >
           {theme === 'light' ? '🌙' : '☀️'}
         </button>
       </div>
+
       {mode === 'animate' ? (
         <AnimateApp initialData={loadFromStorage()} theme={theme} />
       ) : (
@@ -102,3 +161,4 @@ const App = () => {
 };
 
 export default App;
+
