@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import { useState } from 'react';
 import type {
   AppState,
   BinaryFiles,
@@ -84,6 +85,38 @@ export const AnimateConfig = ({
   drawing: Drawing;
   api: ExcalidrawImperativeAPI;
 }) => {
+  const [emojiSize, setEmojiSize] = useState<number>(80);
+  const [emojiRotation, setEmojiRotation] = useState<number>(0);
+  
+  const emojis = [
+    '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃',
+    '😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙',
+    '😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔',
+    '🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥',
+    '😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮',
+    '🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓',
+    '🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺',
+    '😦','😧','😨','😰','😥','😢','😭','😱','😖','😣',
+    '😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈',
+    '👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾',
+    '🤖','😺','😸','😹','😻','😼','😽','🙀','😿','😾',
+    '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔',
+    '❣️','💕','💞','💓','💗','💖','💘','💝','💟','🔥',
+    '✨','💫','⭐','🌟','✔️','✅','❌','❓','❗','💯',
+    '🎉','🎊','🎈','🎁','🎂','🎀','🎃','🎄','🎆','🎇',
+    '🧨','✨','🎋','🎍','🎎','🎏','🎐','🎑','🧧','🎗️',
+    '🎟️','🎫','🎖️','🏆','🏅','🥇','🥈','🥉','⚽','⚾',
+    '🏀','🏐','🏈','🏉','🎾','🥏','🎳','🏏','🏑','🏒',
+    '🍕','🍔','🍟','🌭','🍿','🧈','🧇','🥞','🧀','🍖',
+    '☕','🍵','🧃','🥤','🍺','🍻','🥂','🍷','🥃','🍸',
+    '🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯',
+    '🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🦆',
+    '🌸','🌺','🌻','🌷','🌹','🥀','🏵️','💐','🌼','🌾',
+    '👍','👎','👊','✊','🤛','🤜','🤞','✌️','🤟','🤘',
+    '👌','🤏','👈','👉','👆','👇','☝️','✋','🤚','🖐️',
+    '💪','🦾','🦿','🦵','🦶','👂','🦻','👃','🧠','🦷'
+  ];
+
   const defaultAnimateOptions = loadAnimateOptions();
   const selectedIds = Object.keys(
     drawing.appState.selectedElementIds ?? {},
@@ -141,6 +174,58 @@ export const AnimateConfig = ({
 
   const onChangeAnimatePointerWidth = (e: ChangeEvent<HTMLInputElement>) => {
     saveAnimateOption('pointerWidth', e.target.value);
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const id = `emoji-${Date.now()}`;
+    const width = emojiSize;
+    const height = emojiSize;
+    const x = (drawing.appState.width || 800) / 2 - width / 2 + (drawing.appState.scrollX || 0);
+    const y = (drawing.appState.height || 600) / 2 - height / 2 + (drawing.appState.scrollY || 0);
+    const newEl: any = {
+      id,
+      type: 'text',
+      x,
+      y,
+      strokeColor: '#000000',
+      backgroundColor: 'transparent',
+      fillStyle: 'solid',
+      strokeWidth: 1,
+      strokeStyle: 'solid',
+      roundness: null,
+      roughness: 1,
+      opacity: 100,
+      width,
+      height,
+      angle: (emojiRotation || 0) * (Math.PI / 180),
+      seed: Math.floor(Math.random() * 100000),
+      version: 1,
+      versionNonce: Math.floor(Math.random() * 10000000),
+      index: null,
+      isDeleted: false,
+      groupIds: [],
+      frameId: null,
+      boundElements: null,
+      updated: Date.now(),
+      link: null,
+      locked: false,
+      customData: {},
+      fontSize: Math.max(12, Math.floor(width * 0.6)),
+      fontFamily: 'Virgil',
+      text: emoji,
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      containerId: null,
+      originalText: emoji,
+      autoResize: false,
+      lineHeight: 1.2,
+    };
+
+    const newElements = [...drawing.elements, newEl];
+    const selectedElementIds: any = { ...(drawing.appState.selectedElementIds || {}) };
+    Object.keys(selectedElementIds).forEach((k) => delete selectedElementIds[k]);
+    selectedElementIds[id] = true;
+    api.updateScene({ elements: newElements, appState: { ...drawing.appState, selectedElementIds } });
   };
 
   return (
@@ -245,6 +330,84 @@ export const AnimateConfig = ({
           title="Enter pointer width in pixels"
         />{' '}
         px
+      </div>
+
+      {/* Emoji Section */}
+      <div style={{ fontWeight: 'bold', margin: '12px 0 4px' }}>Emojis</div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+        <div>
+          Size:{' '}
+          <input
+            className="app-input"
+            type="number"
+            value={emojiSize}
+            onChange={(e) => setEmojiSize(Math.max(12, Number(e.target.value) || 12))}
+            style={{ width: 70 }}
+            title="Default emoji size in pixels"
+          />
+          px
+        </div>
+        <div>
+          Rotation:{' '}
+          <input
+            className="app-input"
+            type="number"
+            value={emojiRotation}
+            onChange={(e) => setEmojiRotation(Number(e.target.value) || 0)}
+            style={{ width: 70 }}
+            title="Default emoji rotation in degrees"
+          />
+          °
+        </div>
+      </div>
+
+      <div 
+        style={{ 
+          display: 'flex', 
+          flexWrap: 'wrap', 
+          gap: 4, 
+          maxWidth: 220,
+          maxHeight: 200,
+          overflowY: 'scroll',
+          padding: 8,
+          border: '1px solid #ddd',
+          borderRadius: 4,
+          backgroundColor: '#f9f9f9',
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#888 #f1f1f1'
+        } as any}
+      >
+        {emojis.map((emoji) => (
+          <button
+            key={emoji}
+            onClick={() => insertEmoji(emoji)}
+            style={{ 
+              fontSize: 16, 
+              padding: 4, 
+              cursor: 'pointer', 
+              border: '1px solid #ddd', 
+              borderRadius: 3, 
+              background: 'white',
+              width: 32,
+              height: 32,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              transition: 'transform 0.1s, background 0.1s'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'scale(1.1)';
+              e.currentTarget.style.background = '#f0f0f0';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'scale(1)';
+              e.currentTarget.style.background = 'white';
+            }}
+            title={`Insert ${emoji}`}
+          >
+            {emoji}
+          </button>
+        ))}
       </div>
     </div>
   );

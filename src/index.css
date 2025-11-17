@@ -201,6 +201,7 @@ code {
 .toolbar {
   min-height: var(--lg-button-size);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   row-gap: 0.5rem;

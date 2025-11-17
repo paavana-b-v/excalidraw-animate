@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.0",
+    "gif.js": "^0.2.0",
+    "jszip": "^3.10.1",
     "pako": "2.1.0"
   },
   "devDependencies": {
